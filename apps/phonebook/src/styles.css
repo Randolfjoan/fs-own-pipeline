@@ -1,0 +1,266 @@
+/*
+ * Shared design system - Full Stack Open parts 1, 2 and 3.
+ *
+ * Plain CSS on purpose: the course does not introduce a CSS framework, so the
+ * system is expressed with custom properties, element defaults and a handful
+ * of semantic classes. Every app of every part imports this same file, which
+ * is what keeps the three parts visually coherent.
+ *
+ * Rules of the system:
+ *   - one accent colour, one danger colour, one success colour;
+ *   - a fluid type scale and a spacing scale, never magic numbers;
+ *   - every interactive target is at least 44px tall;
+ *   - nothing may overflow horizontally at 320px;
+ *   - light and dark themes come from the same tokens.
+ */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+:root {
+  color-scheme: light dark;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Fluid type scale */
+  --step--1: clamp(0.80rem, 0.77rem + 0.15vw, 0.89rem);
+  --step-0: clamp(1.00rem, 0.96rem + 0.20vw, 1.13rem);
+  --step-1: clamp(1.20rem, 1.13rem + 0.35vw, 1.41rem);
+  --step-2: clamp(1.44rem, 1.32rem + 0.60vw, 1.76rem);
+  --step-3: clamp(1.73rem, 1.53rem + 1.00vw, 2.20rem);
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+  --container: 60rem;
+  --tap: 2.75rem; /* 44px minimum touch target */
+
+  /* Light theme (default) */
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-sunken: #eef0f3;
+  --text: #1b1f24;
+  --muted: #56606c;
+  --border: #d9dee4;
+  --accent: #1f6964;
+  --accent-strong: #18544f;
+  --on-accent: #ffffff;
+  --danger: #a81f17;
+  --danger-bg: #fdecea;
+  --success: #17603a;
+  --success-bg: #e8f5ee;
+  --shadow: 0 1px 2px rgb(16 24 32 / 0.08), 0 4px 12px rgb(16 24 32 / 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161a;
+    --surface: #1a1f24;
+    --surface-sunken: #22282e;
+    --text: #e9ecef;
+    --muted: #a6b0bb;
+    --border: #30383f;
+    --accent: #4db6ab;
+    --accent-strong: #6cc7bd;
+    --on-accent: #0c1211;
+    --danger: #f2b8b5;
+    --danger-bg: #3a1f1d;
+    --success: #86d3a8;
+    --success-bg: #16301f;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 12px rgb(0 0 0 / 0.35);
+  }
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  line-height: 1.6;
+}
+
+/* The app container: centred, fluid, never wider than --container. */
+#root {
+  width: min(100% - (2 * var(--space-4)), var(--container));
+  margin-inline: auto;
+  padding-block: var(--space-6) var(--space-7);
+}
+
+h1, h2, h3 { margin: 0; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: var(--step-3); letter-spacing: -0.01em; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+
+p { margin: 0; overflow-wrap: anywhere; }
+
+/* Vertical rhythm between the blocks of a page. */
+.stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.stack > h2, .stack > h3 { margin-block-start: var(--space-2); }
+
+/* A raised surface that groups related content. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: var(--space-5);
+}
+
+/* A label/value line: label on the left, values pushed to the right. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--border);
+}
+.row:last-child { border-block-end: 0; }
+.row-label { font-weight: 600; margin-inline-end: auto; }
+.row-value { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.list { display: flex; flex-direction: column; }
+
+.total { font-weight: 700; }
+
+/* Buttons: one primary style, one quiet, one destructive. */
+button {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+button:hover { background: var(--accent-strong); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+button.quiet { background: transparent; color: var(--text); border-color: var(--border); }
+button.quiet:hover { background: var(--surface-sunken); }
+button.danger { background: transparent; color: var(--danger); border-color: currentColor; }
+button.danger:hover { background: var(--danger-bg); }
+
+/* A group of buttons that wraps instead of overflowing on narrow screens. */
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* Forms: one labelled field per line, inputs always full width. */
+.form { display: flex; flex-direction: column; gap: var(--space-4); }
+.field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; }
+input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+/* Tables: full width, readable on a phone, numbers aligned. */
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: var(--space-3) var(--space-4); text-align: left; border-block-end: 1px solid var(--border); }
+td:last-child, th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-block-end: 0; }
+
+/* Status messages: one shape, two colours. */
+.alert {
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+}
+.alert.error { color: var(--danger); background: var(--danger-bg); }
+.alert.success { color: var(--success); background: var(--success-bg); }
+
+/* Small screens: tighter surfaces and full width actions. */
+@media (max-width: 30rem) {
+  #root { padding-block-start: var(--space-5); }
+  .card { padding: var(--space-4); }
+  .row { align-items: flex-start; }
+  .row button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------- shared v2 */
+
+/* Secondary text: the author of a blog, a hint, a caption. */
+.muted { color: var(--muted); }
+
+/* Elements that have to stay on the same line (a button and its label). */
+.inline { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* A link that looks like a link and behaves like one. */
+.link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.link:hover { text-decoration: underline; }
+.link:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+/* The navigation bar of the application (5.30). */
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.nav a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.nav a:hover { text-decoration: underline; }
+
+/* The display of a single item, for instance one blog (5.31). */
+.detail { display: flex; flex-direction: column; gap: var(--space-2); }
+.detail h2 { font-size: var(--step-1); }
+
+/* A small label. */
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--step--1);
+  font-weight: 600;
+}

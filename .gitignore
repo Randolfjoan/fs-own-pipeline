@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.log
+verify_out.txt
+test_out.txt
+lint_out.txt
+.env
+.DS_Store
+prod_out.txt

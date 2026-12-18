@@ -1,0 +1,29 @@
+# Fly.io configuration of the backend (3.21).
+#
+# The database of the cloud is a MongoDB Atlas cluster: create it, take its
+# connection string and set it as the secret MONGODB_URI.
+app = "fullstack-open-part3"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile.backend"
+
+[env]
+  PORT = "3001"
+  NODE_ENV = "production"
+  TOKEN_TIME = "1h"
+
+[http_service]
+  internal_port = 3001
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+[[http_service.checks]]
+  grace_period = "20s"
+  interval = "30s"
+  method = "GET"
+  path = "/healthz"
+  timeout = "5s"

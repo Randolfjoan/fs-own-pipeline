@@ -1,0 +1,47 @@
+services:
+  db:
+    image: mongo:7
+    container_name: fso-part3-db
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fullstack-open-part3:1.0.0
+    container_name: fso-part3
+    ports:
+      - "3012:3001"
+    environment:
+      MONGODB_URI: mongodb://db:27017/fso-phonebook
+      PORT: "3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  mongo-data:
+
+# An explicit subnet keeps the stack startable on machines where the default
+# Docker address pools are already fully subnetted. Override it with
+# FSO_SUBNET if it ever collides with a network of your own.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${FSO_SUBNET:-10.250.0.0/24}

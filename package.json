@@ -1,0 +1,24 @@
+{
+  "name": "fullstack-open-part3",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Full Stack Open - Part 3: server side programming with Express and MongoDB (exercises 3.1 to 3.22)",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "server"
+  ],
+  "scripts": {
+    "start": "npm start --workspace @fso/server",
+    "dev": "npm run dev --workspace @fso/server",
+    "lint": "npm run lint --workspaces --if-present",
+    "build": "npm run build --workspace @fso/phonebook",
+    "test:workspaces": "npm run test --workspaces --if-present",
+    "test": "node scripts/with-test-db.mjs npm run test:workspaces",
+    "verify": "node verify.mjs",
+    "verify:production": "node scripts/verify-production.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
