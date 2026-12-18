@@ -1,5 +1,8 @@
 name: Phonebook pipeline
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
