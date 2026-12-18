@@ -243,3 +243,9 @@ URL.
 
 Course material: Full Stack Open, University of Helsinki (Creative Commons
 licensed). The solution code in this repository is original work.
+
+## Branch protection
+
+`main` is protected with a ruleset that requires a pull request with at least one
+approving review (administrators included), the `lint`, `test` and `build`
+checks, and a linear history (no force pushes or deletions).
