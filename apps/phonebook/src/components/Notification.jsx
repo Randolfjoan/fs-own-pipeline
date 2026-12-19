@@ -3,11 +3,14 @@
 const Notification = ({ message, type }) => {
   if (!message) return null
 
+  const isError = type === 'error'
+
   return (
     <div
       data-testid="notification"
-      className={`alert ${type === 'error' ? 'error' : 'success'}`}
-      role="status"
+      className={`alert ${isError ? 'error' : 'success'}`}
+      role={isError ? 'alert' : 'status'}
+      aria-live={isError ? 'assertive' : 'polite'}
     >
       {message}
     </div>

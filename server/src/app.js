@@ -22,11 +22,23 @@ const FRONTEND_DIST = path.join(HERE, '..', '..', 'apps', 'phonebook', 'dist')
 // 3.8: custom token that shows the body of the request.
 morgan.token('body', (req) => JSON.stringify(req.body || {}))
 
+function securityHeaders(_req, res, next) {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  res.setHeader('X-DNS-Prefetch-Control', 'off')
+  next()
+}
+
 export function createApp() {
   const app = express()
 
+  app.disable('x-powered-by')
+  app.use(securityHeaders)
   app.use(cors())
-  app.use(express.json())
+  app.use(express.json({ limit: '16kb' }))
 
   // The health check of the container and of the deployment (3.21): it does
   // not touch the database, so it answers even when the database is slow.
@@ -40,7 +52,11 @@ export function createApp() {
   })
 
   // 3.7 and 3.8: the log of the requests, with the body of the POST.
-  app.use(morgan(':method :url :status :response-time ms - :res[content-type] :body'))
+  app.use(
+    morgan(':method :url :status :response-time ms - :res[content-type] :body', {
+      skip: () => process.env.NODE_ENV === 'test',
+    })
+  )
   // 3.2: the time of the request and the number of entries in the phonebook.
   app.get('/info', async (req, res, next) => {
     try {

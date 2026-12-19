@@ -2,7 +2,7 @@
 //
 // The state and the handlers live in the root component; the backend
 // communication is in services/persons.js.
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import AddForm from './components/AddForm'
 import Filter from './components/Filter'
@@ -10,65 +10,125 @@ import Notification from './components/Notification'
 import PersonList from './components/PersonList'
 import * as personsService from './services/persons'
 
+function isRequestCanceled(err) {
+  return (
+    err?.name === 'CanceledError' ||
+    err?.name === 'AbortError' ||
+    err?.code === 'ERR_CANCELED'
+  )
+}
+
 const App = () => {
   const [persons, setPersons] = useState([])
   const [newName, setNewName] = useState('')
   const [newNumber, setNewNumber] = useState('')
   const [filter, setFilter] = useState('')
-  const [error, setError] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [formError, setFormError] = useState(null)
   const [notification, setNotification] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [deletingId, setDeletingId] = useState(null)
 
-  useEffect(() => {
-    personsService
-      .getAll()
-      .then(setPersons)
-      .catch(() => setError('Could not reach the server'))
+  const notificationTimerRef = useRef(null)
+  const activeAbortRef = useRef(null)
+
+  const loadPersons = useCallback(async (signal) => {
+    setIsLoading(true)
+    setLoadError(null)
+    try {
+      const data = await personsService.getAll(signal)
+      if (!signal?.aborted) {
+        setPersons(data)
+      }
+    } catch (err) {
+      if (!isRequestCanceled(err) && !signal?.aborted) {
+        setLoadError('Could not reach the server')
+      }
+    } finally {
+      if (!signal?.aborted) {
+        setIsLoading(false)
+      }
+    }
   }, [])
 
-  const showNotification = (message) => {
-    setNotification({ message, type: 'success' })
-    setTimeout(() => setNotification(null), 3000)
+  useEffect(() => {
+    const controller = new AbortController()
+    activeAbortRef.current = controller
+    loadPersons(controller.signal)
+
+    return () => {
+      controller.abort()
+      if (notificationTimerRef.current) {
+        clearTimeout(notificationTimerRef.current)
+      }
+    }
+  }, [loadPersons])
+
+  const showBanner = (message, type) => {
+    if (notificationTimerRef.current) {
+      clearTimeout(notificationTimerRef.current)
+    }
+    setNotification({ message, type })
+    notificationTimerRef.current = setTimeout(() => {
+      setNotification(null)
+      notificationTimerRef.current = null
+    }, 3000)
   }
 
-  const showError = (message) => {
-    setNotification({ message, type: 'error' })
-    setTimeout(() => setNotification(null), 3000)
+  const showNotification = (message) => showBanner(message, 'success')
+  const showError = (message) => showBanner(message, 'error')
+
+  const handleRetryLoad = () => {
+    if (activeAbortRef.current) {
+      activeAbortRef.current.abort()
+    }
+    const controller = new AbortController()
+    activeAbortRef.current = controller
+    loadPersons(controller.signal)
   }
 
   // 3.17: if the name already exists, its number is updated with a PUT.
   const updateExisting = async (person) => {
+    setIsSubmitting(true)
     try {
       const saved = await personsService.update(person.id, {
         name: person.name,
         number: newNumber.trim(),
       })
-      setPersons(persons.map((p) => (p.id === saved.id ? saved : p)))
+      setPersons((prev) => prev.map((p) => (p.id === saved.id ? saved : p)))
       setNewName('')
       setNewNumber('')
       showNotification(`changed the number of ${saved.name}`)
     } catch (err) {
       showError(err.response?.data?.error || 'Could not change the number')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
   const addPerson = async () => {
+    setIsSubmitting(true)
     try {
       const created = await personsService.create({
         name: newName.trim(),
         number: newNumber.trim(),
       })
-      setPersons(persons.concat(created))
+      setPersons((prev) => prev.concat(created))
       setNewName('')
       setNewNumber('')
       showNotification(`added ${created.name}`)
     } catch (err) {
       // 3.19: the backend answers 400 with the reason of the validation failure.
       showError(err.response?.data?.error || 'Could not add the person to the phonebook')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
   const addOrUpdate = () => {
-    setError(null)
+    if (isSubmitting) return
+    setFormError(null)
     const name = newName.trim()
     const number = newNumber.trim()
     const existing = persons.find((p) => p.name.toLowerCase() === name.toLowerCase())
@@ -82,7 +142,7 @@ const App = () => {
     }
 
     if (existing) {
-      setError(`${existing.name} is already in the phonebook and the number is the same`)
+      setFormError(`${existing.name} is already in the phonebook and the number is the same`)
       return
     }
 
@@ -90,22 +150,27 @@ const App = () => {
   }
 
   const deletePerson = async (person) => {
+    if (deletingId === person.id) return
     if (!window.confirm(`Delete ${person.name}?`)) {
       return
     }
+    setDeletingId(person.id)
     try {
       await personsService.remove(person.id)
-      setPersons(persons.filter((p) => p.id !== person.id))
+      setPersons((prev) => prev.filter((p) => p.id !== person.id))
       showNotification(`deleted ${person.name}`)
     } catch (err) {
       showError(err.response?.data?.error || `Could not delete ${person.name}`)
+    } finally {
+      setDeletingId(null)
     }
   }
 
+  const trimmedFilter = filter.trim().toLowerCase()
   const shown =
-    filter === ''
+    trimmedFilter === ''
       ? persons
-      : persons.filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()))
+      : persons.filter((p) => p.name.toLowerCase().includes(trimmedFilter))
 
   const formState = {
     name: newName,
@@ -114,16 +179,64 @@ const App = () => {
     setNumber: setNewNumber,
   }
 
+  const renderNumbersContent = () => {
+    if (isLoading) {
+      return (
+        <p className="card muted" role="status" data-testid="loading-state">
+          Loading phonebook...
+        </p>
+      )
+    }
+
+    if (loadError) {
+      return (
+        <div className="alert error alert-row" role="alert" data-testid="load-error">
+          <span>{loadError}</span>
+          <button type="button" className="quiet" onClick={handleRetryLoad}>
+            Retry
+          </button>
+        </div>
+      )
+    }
+
+    if (persons.length === 0) {
+      return (
+        <p className="card muted" data-testid="empty-state">
+          No entries in the phonebook yet.
+        </p>
+      )
+    }
+
+    if (shown.length === 0) {
+      return (
+        <p className="card muted" data-testid="empty-filter-state">
+          No entries match &ldquo;{filter.trim()}&rdquo;.
+        </p>
+      )
+    }
+
+    return <PersonList persons={shown} onDelete={deletePerson} deletingId={deletingId} />
+  }
+
   return (
-    <div className="stack">
-      <h2>Phonebook</h2>
+    <main className="stack">
+      <h1>Phonebook</h1>
       <Notification message={notification?.message} type={notification?.type} />
       <Filter value={filter} onChange={setFilter} />
-      <h3>Add a new</h3>
-      <AddForm onSubmit={addOrUpdate} formState={formState} error={error} />
-      <h3>Numbers</h3>
-      <PersonList persons={shown} onDelete={deletePerson} />
-    </div>
+      <section className="stack" aria-labelledby="add-heading">
+        <h2 id="add-heading">Add a new</h2>
+        <AddForm
+          onSubmit={addOrUpdate}
+          formState={formState}
+          error={formError}
+          isSubmitting={isSubmitting}
+        />
+      </section>
+      <section className="stack" aria-labelledby="numbers-heading">
+        <h2 id="numbers-heading">Numbers</h2>
+        {renderNumbersContent()}
+      </section>
+    </main>
   )
 }
 
