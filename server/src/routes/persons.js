@@ -4,7 +4,34 @@
 // the model (3.19 and 3.20) and the error handling in the middleware (3.16).
 import { Router } from 'express'
 
+import { createHttpError } from '../middleware/errorHandler.js'
 import Person from '../models/person.js'
+
+function parsePersonPayload(body, { requireNumber = false } = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw createHttpError(400, 'request body must be a JSON object')
+  }
+
+  const { name, number } = body
+  if (name !== undefined && typeof name !== 'string') {
+    throw createHttpError(400, 'name must be a string')
+  }
+  if (number !== undefined && typeof number !== 'string') {
+    throw createHttpError(400, 'number must be a string')
+  }
+
+  const trimmedName = typeof name === 'string' ? name.trim() : undefined
+  const trimmedNumber = typeof number === 'string' ? number.trim() : undefined
+
+  if (requireNumber && !trimmedNumber) {
+    throw createHttpError(400, 'The number is required')
+  }
+
+  const payload = {}
+  if (trimmedName !== undefined) payload.name = trimmedName
+  if (trimmedNumber !== undefined) payload.number = trimmedNumber
+  return payload
+}
 
 export function createPersonsRouter() {
   const router = Router()
@@ -24,7 +51,7 @@ export function createPersonsRouter() {
     try {
       const person = await Person.findById(req.params.id)
       if (!person) {
-        return res.status(404).json({ error: 'person not found' })
+        return next(createHttpError(404, 'person not found'))
       }
       return res.json(person)
     } catch (err) {
@@ -37,7 +64,7 @@ export function createPersonsRouter() {
     try {
       const person = await Person.findByIdAndDelete(req.params.id)
       if (!person) {
-        return res.status(404).json({ error: 'person not found' })
+        return next(createHttpError(404, 'person not found'))
       }
       return res.status(204).end()
     } catch (err) {
@@ -48,9 +75,9 @@ export function createPersonsRouter() {
   // 3.5, 3.6, 3.14 and 3.19: create an entry. The validation is done by
   // the model; the duplicated name is detected by the unique index.
   router.post('/', async (req, res, next) => {
-    const { name, number } = req.body || {}
     try {
-      const person = await Person.create({ name, number })
+      const payload = parsePersonPayload(req.body)
+      const person = await Person.create(payload)
       return res.status(201).json(person)
     } catch (err) {
       return next(err)
@@ -60,15 +87,15 @@ export function createPersonsRouter() {
   // 3.17: update the number of an existing entry. The validators are
   // enabled on the update (3.19 asks for it explicitly).
   router.put('/:id', async (req, res, next) => {
-    const { name, number } = req.body || {}
     try {
+      const payload = parsePersonPayload(req.body, { requireNumber: true })
       const person = await Person.findByIdAndUpdate(
         req.params.id,
-        { name, number },
+        payload,
         { new: true, runValidators: true, context: 'query' }
       )
       if (!person) {
-        return res.status(404).json({ error: 'person not found' })
+        return next(createHttpError(404, 'person not found'))
       }
       return res.json(person)
     } catch (err) {

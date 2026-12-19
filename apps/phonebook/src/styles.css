@@ -107,7 +107,7 @@ p { margin: 0; overflow-wrap: anywhere; }
 
 /* Vertical rhythm between the blocks of a page. */
 .stack { display: flex; flex-direction: column; gap: var(--space-4); }
-.stack > h2, .stack > h3 { margin-block-start: var(--space-2); }
+.stack > h1, .stack > h2, .stack > h3 { margin-block-start: var(--space-2); }
 
 /* A raised surface that groups related content. */
 .card {
@@ -128,10 +128,10 @@ p { margin: 0; overflow-wrap: anywhere; }
   border-block-end: 1px solid var(--border);
 }
 .row:last-child { border-block-end: 0; }
-.row-label { font-weight: 600; margin-inline-end: auto; }
-.row-value { color: var(--muted); font-variant-numeric: tabular-nums; }
+.row-label { font-weight: 600; margin-inline-end: auto; min-width: 0; overflow-wrap: anywhere; }
+.row-value { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
 
-.list { display: flex; flex-direction: column; }
+.list { display: flex; flex-direction: column; list-style: none; margin: 0; }
 
 .total { font-weight: 700; }
 
@@ -153,7 +153,9 @@ button:hover { background: var(--accent-strong); }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -195,6 +197,13 @@ tr:last-child td { border-block-end: 0; }
 }
 .alert.error { color: var(--danger); background: var(--danger-bg); }
 .alert.success { color: var(--success); background: var(--success-bg); }
+.alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
 
 /* Small screens: tighter surfaces and full width actions. */
 @media (max-width: 30rem) {

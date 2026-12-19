@@ -4,13 +4,15 @@ This repository is the delivery of **Exercise 21 of Part 11 (Continuous
 integration)** of the Full Stack Open course: it starts from the phonebook
 application built in parts 2 and 3 (Express + MongoDB backend, React/Vite
 frontend, both in this single repository) and builds a CI/CD pipeline for it
-with GitHub Actions (`.github/workflows/pipeline.yml`):
+with GitHub Actions (`.github/workflows/pipeline.yml`), running on `ubuntu-24.04`
+with least-privilege permissions (`contents: read` by default, `contents: write`
+scoped exclusively to `tag_release`) and explicit job timeouts:
 
-- `lint` — ESLint over every workspace
+- `lint` — ESLint (`--max-warnings=0`) over every workspace
 - `test` — Vitest suites with a real MongoDB service (`mongo:7`)
-- `build` — production build of the frontend plus the Docker image
+- `build` — production build of the frontend plus the Docker image (`fs-own-pipeline:ci`)
 - `tag_release` — bumps and pushes a version tag on every push to `main`
-  (skipped when the commits contain `#skip`)
+  (skipped when the commits contain `#skip`, requires `needs: [lint, test, build]`)
 
 The original description of the part 3 application follows.
 
@@ -78,14 +80,14 @@ docker compose up --build
 > Port 3012 is the one used for the verification of this delivery. If it is
 > taken on your machine, change it in `docker-compose.yml`.
 
-Without Docker:
+Without Docker (or using `scripts/with-test-db.mjs` for MongoDB in tests):
 
 ```bash
-npm install
-npm test        # starts a MongoDB container, runs the suite, removes it
-npm run lint
-npm run build
-npm start       # needs MONGODB_URI (see .env.example)
+npm ci --workspaces --include-workspace-root
+npm test        # starts a MongoDB container when MONGODB_URI is unset, runs the suite, removes it
+npm run lint    # ESLint with --max-warnings=0 across all workspaces
+npm run build   # production Vite build in apps/phonebook/dist
+npm start       # needs MONGODB_URI (see .env.example); serves /health, /healthz, /info, /api/persons and static frontend
 ```
 
 ### Full local verification

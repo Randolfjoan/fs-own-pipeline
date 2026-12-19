@@ -7,7 +7,8 @@ import axios from 'axios'
 
 const client = axios.create({ baseURL: import.meta.env.VITE_API_URL || '' })
 
-export const getAll = () => client.get('/api/persons').then((res) => res.data)
+export const getAll = (signal) =>
+  client.get('/api/persons', signal ? { signal } : undefined).then((res) => res.data)
 
 export const create = (person) => client.post('/api/persons', person).then((res) => res.data)
 

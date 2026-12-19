@@ -9,13 +9,17 @@ import mongoose from 'mongoose'
 const personSchema = new mongoose.Schema({
   name: {
     type: String,
+    trim: true,
     required: [true, 'The name is required'],
     minlength: [3, 'The name must be at least 3 characters long'],
+    maxlength: [100, 'The name must be at most 100 characters long'],
     unique: true,
   },
   number: {
     type: String,
+    trim: true,
     required: [true, 'The number is required'],
+    maxlength: [30, 'The number must be at most 30 characters long'],
     validate: {
       validator: (value) => {
         const parts = String(value).split('-')

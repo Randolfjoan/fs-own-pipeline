@@ -1,11 +1,16 @@
 import PersonDetails from './PersonDetails'
 
-const PersonList = ({ persons, onDelete }) => (
-  <div className="list card">
+const PersonList = ({ persons, onDelete, deletingId }) => (
+  <ul className="list card" aria-label="Phonebook entries">
     {persons.map((person) => (
-      <PersonDetails key={person.id} person={person} onDelete={onDelete} />
+      <PersonDetails
+        key={person.id}
+        person={person}
+        onDelete={onDelete}
+        isDeleting={deletingId === person.id}
+      />
     ))}
-  </div>
+  </ul>
 )
 
 export default PersonList
